@@ -4,7 +4,7 @@
 
 @custom-variant dark (&:is(.dark *));
 body {
-  background-color: #F5EEE6;
+  background-color: #F8FAF7;
 }
 @theme inline {
   --color-background: var(--background);
@@ -57,7 +57,7 @@ body {
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.47 0.19 27);
+  --primary: oklch(0.52 0.15 150);
   --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);

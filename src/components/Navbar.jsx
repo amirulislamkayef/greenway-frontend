@@ -1,93 +1,84 @@
 "use client";
-import { useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { ChevronDown, LayoutDashboard, LogOut, Menu, Settings, X } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { buttonVariants } from "@/components/ui/button";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { authClient, useSession } from "@/lib/auth-client";
-import ThemeToggle from "@/components/ThemeToggle";
+import { useState } from "react";
+import { Leaf, Menu, X, LayoutDashboard, User, LogOut, ChevronDown } from "lucide-react";
+import { useSession, signOut, clearAccessToken } from "@/lib/auth-client";
+import { dashboardForRole } from "@/lib/api";
+import { toast } from "@/components/ui/toast";
+import { useRouter } from "next/navigation";
 
-const initials = (n) => (n || "U").trim().split(/\s+/).slice(0, 2).map((p) => p[0]).join("").toUpperCase();
+const LINKS = [
+  { href: "/", label: "Home" },
+  { href: "/about", label: "About Us" },
+  { href: "/services", label: "Services" },
+  { href: "/waste-categories", label: "Categories" },
+  { href: "/contact", label: "Contact" },
+];
 
 export default function Navbar() {
-  const pathname = usePathname();
-  const router = useRouter();
   const { data: session, isPending } = useSession();
-  const [open, setOpen] = useState(false);
   const user = session?.user;
-  const links = [
-    { label: "Home", href: "/" },
-    { label: "Browse Pizza", href: "/browse-pizza" },
-    ...(user ? [{ label: "Dashboard", href: "/dashboard" }] : []),
-  ];
-  const logout = async () => { await authClient.signOut(); router.push("/sign-in"); router.refresh(); };
+  const [open, setOpen] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const router = useRouter();
+
+  async function handleLogout() {
+    await signOut();
+    clearAccessToken();
+    toast.add({ title: "Logged out", description: "You have been signed out." });
+    router.push("/");
+    router.refresh();
+  }
+
+  const dashboardHref = user ? dashboardForRole(user.role) : "/login";
+  const profileHref = user?.role === "admin" ? "/admin/dashboard" : user?.role === "operator" ? "/operator/dashboard" : "/dashboard/profile";
+
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-border bg-background/95 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-green-100 bg-white/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <Link href="/" className="flex items-center gap-2.5">
-          <Image src="/images/logoo.png" alt="PizzaHub" width={36} height={36} className="size-9 rounded-lg object-contain" priority unoptimized />
-          <span className="text-xl font-extrabold tracking-tight">Pizza<span className="text-red-700 dark:text-red-400">Hub</span></span>
+        <Link href="/" className="flex items-center gap-2">
+          <span className="flex size-9 items-center justify-center rounded-xl bg-[#15803D] text-white"><Leaf className="size-5" /></span>
+          <span className="text-xl font-bold tracking-tight text-[#14532D]">green<span className="text-[#15803D]">Way</span></span>
         </Link>
-        <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
-          {links.map((l) => (
-            <Link key={l.href} href={l.href} className={cn("rounded-lg px-3 py-2 text-sm font-medium",
-              pathname === l.href ? "bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>{l.label}</Link>
-          ))}
+        <nav className="hidden items-center gap-6 md:flex">
+          {LINKS.map((l) => <Link key={l.href} href={l.href} className="text-sm font-medium text-gray-700 hover:text-[#15803D]">{l.label}</Link>)}
         </nav>
-        <div className="hidden items-center gap-2 md:flex">
-          <ThemeToggle />
-          {!isPending && (user ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger className="flex items-center gap-2 rounded-full border border-border py-1 pr-3 pl-1 text-sm font-medium hover:bg-muted">
-                <Avatar size="sm"><AvatarImage src={user.image || ""} alt={user.name} /><AvatarFallback>{initials(user.name)}</AvatarFallback></Avatar>
-                <span className="max-w-32 truncate">{user.name}</span><ChevronDown className="size-4" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel className="flex flex-col"><span className="truncate text-sm font-semibold">{user.name}</span>
-                    <span className="text-xs font-normal capitalize text-muted-foreground">{user.role}{user.premium ? " · Premium" : ""}</span></DropdownMenuLabel>
-                </DropdownMenuGroup>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem render={<Link href="/dashboard" />}><LayoutDashboard className="size-4" />Dashboard</DropdownMenuItem>
-                <DropdownMenuItem render={<Link href="/dashboard/profile" />}><Settings className="size-4" />Profile Settings</DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem variant="destructive" onClick={logout}><LogOut className="size-4" />Logout</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : (
-            <>
-              <Link href="/sign-in" className={buttonVariants({ variant: "ghost", size: "sm" })}>Sign In</Link>
-              <Link href="/sign-up" className={cn(buttonVariants({ size: "sm" }), "bg-red-700 text-white hover:bg-red-800")}>Sign Up</Link>
-            </>
-          ))}
+        <div className="hidden items-center gap-3 md:flex">
+          {!isPending && !user && <>
+            <Link href="/login" className="text-sm font-medium text-gray-700 hover:text-[#15803D]">Login</Link>
+            <Link href="/register" className="rounded-lg bg-[#15803D] px-4 py-2 text-sm font-semibold text-white hover:bg-[#14532D]">Register</Link>
+          </>}
+          {user && (
+            <div className="relative">
+              <button onClick={() => setMenu(!menu)} className="flex items-center gap-2 rounded-lg border border-green-100 px-3 py-1.5 text-sm font-medium hover:bg-[#DCFCE7]">
+                {user.image ? <img src={user.image} alt="" className="size-7 rounded-full object-cover" /> : <span className="flex size-7 items-center justify-center rounded-full bg-[#15803D] text-white text-xs font-bold">{(user.name || "U")[0]?.toUpperCase()}</span>}
+                <span className="max-w-28 truncate">{user.name}</span><ChevronDown className="size-4" />
+              </button>
+              {menu && (
+                <div className="absolute right-0 mt-2 w-48 rounded-xl border border-green-100 bg-white p-1.5 shadow-lg" onMouseLeave={() => setMenu(false)}>
+                  <Link href={dashboardHref} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-[#DCFCE7]"><LayoutDashboard className="size-4" /> Dashboard</Link>
+                  <Link href={profileHref} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-[#DCFCE7]"><User className="size-4" /> Profile</Link>
+                  <button onClick={handleLogout} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-red-600 hover:bg-red-50"><LogOut className="size-4" /> Logout</button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
-        <div className="flex items-center gap-2 md:hidden">
-          <ThemeToggle />
-          <button type="button" onClick={() => setOpen(!open)} aria-label="Toggle menu" className="inline-flex size-9 items-center justify-center rounded-lg border border-border">
-            {open ? <X className="size-5" /> : <Menu className="size-5" />}
-          </button>
-        </div>
+        <button className="md:hidden" onClick={() => setOpen(!open)} aria-label="Toggle menu">{open ? <X className="size-6" /> : <Menu className="size-6" />}</button>
       </div>
       {open && (
-        <div className="border-t border-border px-4 py-4 md:hidden">
-          <nav className="flex flex-col gap-1">
-            {links.map((l) => <Link key={l.href} href={l.href} onClick={() => setOpen(false)} className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-muted">{l.label}</Link>)}
-            {user ? (
-              <>
-                <Link href="/dashboard/profile" onClick={() => setOpen(false)} className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-muted">Profile Settings</Link>
-                <button type="button" onClick={logout} className="rounded-lg px-3 py-2 text-left text-sm font-medium text-red-600 hover:bg-muted">Logout</button>
-              </>
-            ) : (
-              <>
-                <Link href="/sign-in" onClick={() => setOpen(false)} className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-muted">Sign In</Link>
-                <Link href="/sign-up" onClick={() => setOpen(false)} className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-muted">Sign Up</Link>
-              </>
-            )}
-          </nav>
+        <div className="border-t border-green-100 bg-white px-4 py-3 md:hidden">
+          <div className="flex flex-col gap-1">
+            {LINKS.map((l) => <Link key={l.href} href={l.href} onClick={() => setOpen(false)} className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-[#DCFCE7]">{l.label}</Link>)}
+            {!user && <>
+              <Link href="/login" onClick={() => setOpen(false)} className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-[#DCFCE7]">Login</Link>
+              <Link href="/register" onClick={() => setOpen(false)} className="rounded-lg bg-[#15803D] px-3 py-2 text-sm font-semibold text-white">Register</Link>
+            </>}
+            {user && <>
+              <Link href={dashboardHref} onClick={() => setOpen(false)} className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-[#DCFCE7]">Dashboard</Link>
+              <button onClick={handleLogout} className="text-left rounded-lg px-3 py-2 text-sm text-red-600 hover:bg-red-50">Logout</button>
+            </>}
+          </div>
         </div>
       )}
     </header>
