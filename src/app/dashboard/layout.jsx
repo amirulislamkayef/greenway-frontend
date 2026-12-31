@@ -1,3 +1,4 @@
+export const instant = false;
 import { Suspense } from "react";
 import DashboardShell from "@/components/shared/DashboardShell";
 export default function CustomerLayout({ children }) {
