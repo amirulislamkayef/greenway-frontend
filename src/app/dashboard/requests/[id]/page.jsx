@@ -11,22 +11,42 @@ export default function CustomerRequestDetail({ params }) {
   const { id } = use(params);
   const router = useRouter();
   const [r, setR] = useState(null);
+  const [loadError, setLoadError] = useState("");
   const [paying, setPaying] = useState(false);
 
-  async function load() { try { setR(await api.get(`/api/requests/${id}`)); } catch (e) { toast.add({ type: "error", title: "Load failed", description: e.message }); } }
+  async function load() {
+    setLoadError("");
+    try {
+      const data = await api.get(`/api/requests/${id}`);
+      if (!data) throw new Error("Request not found.");
+      setR(data);
+    } catch (e) {
+      setLoadError(e.message || "Failed to load request.");
+      toast.add({ type: "error", title: "Load failed", description: e.message });
+    }
+  }
   useEffect(() => { load(); }, [id]); // eslint-disable-line
 
   async function pay() {
+    if (!r?._id) return;
     setPaying(true);
     try { const d = await api.post("/api/payments/create-session", { requestId: r._id }); window.location.href = d.url; }
     catch (e) { toast.add({ type: "error", title: "Payment failed", description: e.message }); setPaying(false); }
   }
   async function cancel() {
-    if (!confirm(`Cancel request ${r.requestNumber}?`)) return;
+    if (!r?._id || !confirm(`Cancel request ${r.requestNumber}?`)) return;
     try { await api.post(`/api/requests/${r._id}/cancel`, {}); toast.add({ title: "Request cancelled" }); load(); }
     catch (e) { toast.add({ type: "error", title: "Cancel failed", description: e.message }); }
   }
 
+  if (loadError) {
+    return (
+      <div className="rounded-2xl border border-red-100 bg-white p-6 text-center">
+        <p className="font-semibold text-red-600">{loadError}</p>
+        <button onClick={() => router.push("/dashboard/requests")} className={`${btnGhost} mt-4`}>Back to requests</button>
+      </div>
+    );
+  }
   if (!r) return <Skeleton rows={5} />;
   const cancellable = ["REQUESTED", "APPROVED", "SCHEDULED"].includes(r.requestStatus);
   return (
