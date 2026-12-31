@@ -51,7 +51,6 @@ function LoginForm() {
         <button disabled={loading} className={`${btnPrimary} mt-6 w-full py-2.5`}>{loading ? "Logging in..." : "Login"}</button>
         <button type="button" onClick={google} className="mt-3 w-full rounded-lg border border-gray-300 py-2.5 text-sm font-semibold hover:bg-gray-50">Continue with Google</button>
         <p className="mt-5 text-center text-sm text-gray-500">No account? <Link href="/register" className="font-semibold text-[#15803D] hover:underline">Register</Link></p>
-        <div className="mt-4 rounded-xl bg-[#DCFCE7] p-3 text-xs text-[#14532D]">Demo accounts: admin@greenway.example · operator@greenway.example · customer@greenway.example (see README for passwords)</div>
       </form>
     </div>
   );
